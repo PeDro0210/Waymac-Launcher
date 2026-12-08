@@ -20,7 +20,7 @@ use utils::*;
 
 use crate::data::{DEFAULT_WAYMAC_DUMPS_PATH, DESKTOP_ENTRY_CACHE};
 
-#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq)]
 pub struct DesktopEntry {
     pub name: String,
     pub desktop_entry_path: Box<PathBuf>,
@@ -135,6 +135,12 @@ pub async fn get_desktop_entry() -> Box<Vec<DesktopEntry>> {
                     }
                 };
 
+                info!(
+                    "desktop entries len: {}, cached entries len: {}",
+                    desktop_entries.len(),
+                    cached_entries.len()
+                );
+
                 if desktop_entries.len() > cached_entries.len() {
                     // find new entry and push it
 
@@ -154,11 +160,18 @@ pub async fn get_desktop_entry() -> Box<Vec<DesktopEntry>> {
                     }
 
                     debug!("cached_entriess {:?}", cached_entries);
+                } else if cached_entries.len() > desktop_entries.len() {
+                    // in case we have deleated
+                    // some
 
-                    return Box::new(cached_entries);
+                    // we search for those missing
+
+                    for (idx, cached_entry) in cached_entries.clone().iter().enumerate() {
+                        if !desktop_entries.contains(cached_entry) {
+                            cached_entries.remove(idx);
+                        }
+                    }
                 }
-
-                debug!("desktop_entriess {:?}", desktop_entries);
 
                 return Box::new(cached_entries);
             }
