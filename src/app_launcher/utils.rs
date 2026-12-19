@@ -36,10 +36,10 @@ pub fn check_xdg_dir_entries_size(dir_result: Result<DirEntry, Error>) -> Result
 }
 
 #[cfg(target_os = "linux")]
-use std::os::unix::fs::MetadataExt;
 pub fn get_xdg_dir_entries(
     dir_result: Result<DirEntry, Error>,
 ) -> Result<Vec<DesktopEntry>, Error> {
+    use std::os::unix::fs::MetadataExt;
     let mut dir_desktop_entries = Vec::new();
 
     let dir = dir_result?;

@@ -1,6 +1,6 @@
 mod utils;
 
-use log::{debug, error, info, warn};
+use log::{debug, error, info, trace, warn};
 use serde::{Deserialize, Serialize};
 use std::fmt::format;
 use std::io::{Read, Write};
@@ -61,7 +61,13 @@ pub fn load_entries_file() -> Result<Vec<DesktopEntry>, Box<dyn StdError>> {
 
     let string_entries = &mut String::new();
 
-    let mut entries_file = File::open(desktop_entry_cache_path)?;
+    let mut entries_file = match File::open(desktop_entry_cache_path.clone()) {
+        Ok(file) => file,
+        Err(_) => {
+            trace!("Creating entries file");
+            File::create(desktop_entry_cache_path)?
+        }
+    };
 
     entries_file.read_to_string(string_entries)?;
 
@@ -184,14 +190,59 @@ pub async fn get_desktop_entry() -> Box<Vec<DesktopEntry>> {
                     desktop_entries.append(&mut get_application_desktop_entry(Path::new(path)));
                 }
 
-                return Box::new(desktop_entries);
-            }
+                let mut cached_entries = match load_entries_file() {
+                    Ok(entries) => entries,
+                    Err(err) => {
+                        error!("Couldn't load cached entries, ignoring ranking process");
+                        trace!("entries error, desktop entries, macos: {err:?}");
+                        return Box::new(desktop_entries);
+                    }
+                };
 
-            panic!(
-                "Desktop entry target was selected as Macos, when target Macos is not being supported."
-            );
+                info!(
+                    "desktop entries len: {}, cached entries len: {}",
+                    desktop_entries.len(),
+                    cached_entries.len()
+                );
+
+                if desktop_entries.len() > cached_entries.len() {
+                    // find new entry and push it
+
+                    let mut sorted_desktop_entries_older_newer = desktop_entries.clone();
+
+                    sorted_desktop_entries_older_newer
+                        .sort_by(|a, b| a.time_created.cmp(&b.time_created));
+
+                    // push the difference between programs with cached_entries and sorted
+
+                    let newer_entries_count = cached_entries.len() - desktop_entries.len();
+
+                    for entry in sorted_desktop_entries_older_newer
+                        .split_off(sorted_desktop_entries_older_newer.len() - newer_entries_count)
+                    {
+                        cached_entries.push(entry);
+                    }
+
+                    debug!("cached_entriess {:?}", cached_entries);
+                } else if cached_entries.len() > desktop_entries.len() {
+                    // in case we have deleated
+                    // some
+
+                    // we search for those missing
+
+                    for (idx, cached_entry) in cached_entries.clone().iter().enumerate() {
+                        if !desktop_entries.contains(cached_entry) {
+                            cached_entries.remove(idx);
+                        }
+                    }
+                }
+
+                return Box::new(cached_entries);
+            }
         }
-    };
+    }
+
+    panic!("Desktop entry target was selected as Macos, when target Macos is not being supported.");
 }
 
 pub fn launch_application(entry: &DesktopEntry, hyper_wrapped_entries: Option<Vec<DesktopEntry>>) {
