@@ -157,11 +157,12 @@ pub async fn get_desktop_entry() -> Box<Vec<DesktopEntry>> {
 
                     // push the difference between programs with cached_entries and sorted
 
-                    let newer_entries_count = cached_entries.len() - desktop_entries.len();
+                    let newer_entries_count = desktop_entries.len() - cached_entries.len();
 
-                    for entry in sorted_desktop_entries_older_newer
-                        .split_off(sorted_desktop_entries_older_newer.len() - newer_entries_count)
-                    {
+                    // TODO: fix this part
+                    for entry in sorted_desktop_entries_older_newer.split_off(
+                        sorted_desktop_entries_older_newer.len() - newer_entries_count as usize,
+                    ) {
                         cached_entries.push(entry);
                     }
 
@@ -215,7 +216,7 @@ pub async fn get_desktop_entry() -> Box<Vec<DesktopEntry>> {
 
                     // push the difference between programs with cached_entries and sorted
 
-                    let newer_entries_count = cached_entries.len() - desktop_entries.len();
+                    let newer_entries_count = desktop_entries.len() - cached_entries.len();
 
                     for entry in sorted_desktop_entries_older_newer
                         .split_off(sorted_desktop_entries_older_newer.len() - newer_entries_count)
