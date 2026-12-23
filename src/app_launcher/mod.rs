@@ -172,8 +172,14 @@ pub async fn get_desktop_entry() -> Box<Vec<DesktopEntry>> {
 
                     // we search for those missing
 
+                    println!("desktop entries: {}", desktop_entries.len());
+
                     for (idx, cached_entry) in cached_entries.clone().iter().enumerate() {
+                        if idx >= desktop_entries.len() {
+                            continue;
+                        }
                         if !desktop_entries.contains(cached_entry) {
+                            println!("idx is: {idx}");
                             cached_entries.remove(idx);
                         }
                     }
