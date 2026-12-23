@@ -159,10 +159,9 @@ pub async fn get_desktop_entry() -> Box<Vec<DesktopEntry>> {
 
                     let newer_entries_count = desktop_entries.len() - cached_entries.len();
 
-                    // TODO: fix this part
-                    for entry in sorted_desktop_entries_older_newer.split_off(
-                        sorted_desktop_entries_older_newer.len() - newer_entries_count as usize,
-                    ) {
+                    for entry in sorted_desktop_entries_older_newer
+                        .split_off(sorted_desktop_entries_older_newer.len() - newer_entries_count)
+                    {
                         cached_entries.push(entry);
                     }
 
