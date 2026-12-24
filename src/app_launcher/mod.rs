@@ -13,6 +13,8 @@ use std::{
     vec::Vec,
 };
 
+use itertools::EitherOrBoth;
+use itertools::Itertools;
 #[cfg(target_os = "linux")]
 use xdg::BaseDirectories;
 
@@ -86,6 +88,8 @@ pub async fn get_desktop_entry() -> Box<Vec<DesktopEntry>> {
         DesktopEntriesTarget::XDG => {
             #[cfg(target_os = "linux")]
             {
+                use std::iter::zip;
+
                 let mut xdg_data_dir = BaseDirectories::new().data_dirs;
 
                 // for checking the home directory for user only applications
@@ -147,45 +151,47 @@ pub async fn get_desktop_entry() -> Box<Vec<DesktopEntry>> {
                     cached_entries.len()
                 );
 
+                let mut new_entries: Vec<DesktopEntry> = Vec::new();
+
                 if desktop_entries.len() > cached_entries.len() {
-                    // find new entry and push it
-
-                    let mut sorted_desktop_entries_older_newer = desktop_entries.clone();
-
-                    sorted_desktop_entries_older_newer
-                        .sort_by(|a, b| a.time_created.cmp(&b.time_created));
-
-                    // push the difference between programs with cached_entries and sorted
-
-                    let newer_entries_count = desktop_entries.len() - cached_entries.len();
-
-                    for entry in sorted_desktop_entries_older_newer
-                        .split_off(sorted_desktop_entries_older_newer.len() - newer_entries_count)
-                    {
-                        cached_entries.push(entry);
-                    }
-
-                    debug!("cached_entriess {:?}", cached_entries);
-                } else if cached_entries.len() > desktop_entries.len() {
-                    // in case we have deleated
-                    // some
-
-                    // we search for those missing
-
-                    println!("desktop entries: {}", desktop_entries.len());
-
-                    for (idx, cached_entry) in cached_entries.clone().iter().enumerate() {
-                        if idx >= desktop_entries.len() {
-                            continue;
+                    for pair in cached_entries.iter().zip_longest(desktop_entries.iter()) {
+                        match pair {
+                            EitherOrBoth::Right(desktop_entry) => {
+                                if !cached_entries.contains(desktop_entry) {
+                                    new_entries.push(desktop_entry.clone());
+                                }
+                            }
+                            EitherOrBoth::Both(cached_entry, desktop_entry) => {
+                                if !desktop_entries.contains(cached_entry) {
+                                    new_entries.push(desktop_entry.clone());
+                                    continue;
+                                }
+                                new_entries.push(desktop_entry.clone());
+                            }
+                            _ => {}
                         }
-                        if !desktop_entries.contains(cached_entry) {
-                            println!("idx is: {idx}");
-                            cached_entries.remove(idx);
+                    }
+                } else if cached_entries.len() > desktop_entries.len() {
+                    for pair in desktop_entries.iter().zip_longest(cached_entries.iter()) {
+                        match pair {
+                            EitherOrBoth::Right(cached_entry) => {
+                                if !cached_entries.contains(cached_entry) {
+                                    new_entries.push(cached_entry.clone());
+                                }
+                            }
+                            EitherOrBoth::Both(desktop_entry, cached_entry) => {
+                                if !cached_entries.contains(desktop_entry) {
+                                    new_entries.push(cached_entry.clone());
+                                    continue;
+                                }
+                                new_entries.push(cached_entry.clone());
+                            }
+                            _ => {}
                         }
                     }
                 }
 
-                return Box::new(cached_entries);
+                return Box::new(new_entries);
             }
         }
         // TODO: add different paths for different dir with applications
@@ -211,39 +217,47 @@ pub async fn get_desktop_entry() -> Box<Vec<DesktopEntry>> {
                     cached_entries.len()
                 );
 
+                let mut new_entries: Vec<DesktopEntry> = Vec::new();
+
                 if desktop_entries.len() > cached_entries.len() {
-                    // find new entry and push it
-
-                    let mut sorted_desktop_entries_older_newer = desktop_entries.clone();
-
-                    sorted_desktop_entries_older_newer
-                        .sort_by(|a, b| a.time_created.cmp(&b.time_created));
-
-                    // push the difference between programs with cached_entries and sorted
-
-                    let newer_entries_count = desktop_entries.len() - cached_entries.len();
-
-                    for entry in sorted_desktop_entries_older_newer
-                        .split_off(sorted_desktop_entries_older_newer.len() - newer_entries_count)
-                    {
-                        cached_entries.push(entry);
+                    for pair in cached_entries.iter().zip_longest(desktop_entries.iter()) {
+                        match pair {
+                            EitherOrBoth::Right(desktop_entry) => {
+                                if !cached_entries.contains(desktop_entry) {
+                                    new_entries.push(desktop_entry.clone());
+                                }
+                            }
+                            EitherOrBoth::Both(cached_entry, desktop_entry) => {
+                                if !desktop_entries.contains(cached_entry) {
+                                    new_entries.push(desktop_entry.clone());
+                                    continue;
+                                }
+                                new_entries.push(desktop_entry.clone());
+                            }
+                            _ => {}
+                        }
                     }
-
-                    debug!("cached_entriess {:?}", cached_entries);
                 } else if cached_entries.len() > desktop_entries.len() {
-                    // in case we have deleated
-                    // some
-
-                    // we search for those missing
-
-                    for (idx, cached_entry) in cached_entries.clone().iter().enumerate() {
-                        if !desktop_entries.contains(cached_entry) {
-                            cached_entries.remove(idx);
+                    for pair in desktop_entries.iter().zip_longest(cached_entries.iter()) {
+                        match pair {
+                            EitherOrBoth::Right(cached_entry) => {
+                                if !cached_entries.contains(cached_entry) {
+                                    new_entries.push(cached_entry.clone());
+                                }
+                            }
+                            EitherOrBoth::Both(desktop_entry, cached_entry) => {
+                                if !cached_entries.contains(desktop_entry) {
+                                    new_entries.push(cached_entry.clone());
+                                    continue;
+                                }
+                                new_entries.push(cached_entry.clone());
+                            }
+                            _ => {}
                         }
                     }
                 }
 
-                return Box::new(cached_entries);
+                return Box::new(new_entries);
             }
         }
     }
